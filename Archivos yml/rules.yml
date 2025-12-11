@@ -1,0 +1,43 @@
+groups:
+  - name: ServiceAlerts
+    rules:
+
+      # Servicio caído (obligatoria)
+      - alert: ServiceDown
+        expr: up{job="node_exporter"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "El servicio está caído"
+          description: "Node Exporter no está respondiendo desde hace más de 2 minutos."
+
+      # Latencia alta (si tuvieras métricas — dejamos la regla placeholder)
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latencia alta del servicio"
+          description: "El P95 supera los 500ms por 5 minutos."
+
+      # Error rate 5xx crítico (placeholder si tuvieras API)
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tasa de errores 5xx alta"
+          description: "Más del 5% de las solicitudes regresan error 5xx."
+
+      # SLO – Disponibilidad
+      - alert: AvailabilitySLOViolation
+        expr: avg_over_time(up{job="node_exporter"}[1h]) < 0.995
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Violación del SLO de disponibilidad"
+          description: "La disponibilidad en la última hora está por debajo del 99.5%."
